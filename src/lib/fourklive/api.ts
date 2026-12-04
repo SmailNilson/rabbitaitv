@@ -159,6 +159,34 @@ export const adminApi = {
     call<unknown>(`${dev(code)}/playlists/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
 };
 
+/* ------------------------------------------------------------------ buy */
+
+export type Plan = 'lifetime' | 'yearly';
+
+/** An amount in the currency's smallest unit (cents). */
+export interface Price {
+  amount: number;
+  currency: string;
+}
+
+/** What /buy may know about a TV from its code alone: never its playlists. */
+export interface BuyInfo {
+  code: string;
+  platform: string;
+  license: License | null;
+  prices: Record<Plan, Price>;
+  /** false until Stripe is configured on the Worker: the page offers WhatsApp instead. */
+  checkout: boolean;
+}
+
+const buyPath = (code: string) => `/v2/buy/${encodeURIComponent(normalizeCode(code))}`;
+
+export const buyApi = {
+  info: (code: string) => call<BuyInfo>(buyPath(code)),
+  /** A hosted Stripe Checkout URL; the webhook grants the licence once it's paid. */
+  checkout: (code: string, plan: Plan) => call<{ url: string }>(`${buyPath(code)}/checkout`, { method: 'POST', body: { plan } }),
+};
+
 /** WhatsApp chat (same number as the rest of the site) with the TV code pre-filled. */
 export function whatsappFor(message: string): string {
   return `${siteConfig.contact.whatsappLink}&text=${encodeURIComponent(message)}`;
