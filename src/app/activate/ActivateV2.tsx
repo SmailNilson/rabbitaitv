@@ -9,7 +9,6 @@ import {
   isValidCode,
   normalizeCode,
   prettyCode,
-  whatsappFor,
   type ClientDevice,
   type Playlist,
   type PlaylistInput,
@@ -230,7 +229,7 @@ export default function ActivateV2() {
 
         {device && !licensed && (
           <p style={{ margin: '0.8rem 0 0' }}>
-            <a className={`${s.btn} ${s.btnGold} ${s.btnSmall}`} href={whatsappFor(a.whatsappMessage(session.code))} target="_blank" rel="noopener noreferrer">
+            <a className={`${s.btn} ${s.btnGold} ${s.btnSmall}`} href={`/buy?code=${encodeURIComponent(session.code)}`}>
               {a.buy}
             </a>
           </p>
