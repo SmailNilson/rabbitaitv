@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import PlaylistForm from '@/components/fourklive/PlaylistForm';
 import s from '@/components/fourklive/fourklive.module.css';
 import {
@@ -10,18 +10,21 @@ import {
   normalizeCode,
   type AdminDevice,
   type AdminDeviceRow,
+  type DeviceHealth,
   type Playlist,
   type PlaylistInput,
 } from '@/lib/fourklive/api';
-import { fmtDate, fmtDateTime, licenseLabel, useLang, type Strings } from '@/lib/fourklive/i18n';
+import { healthState, playlistFailing, type HealthState } from '@/lib/fourklive/health';
+import { fmtAgo, fmtDate, fmtDateTime, licenseLabel, useLang, type Strings } from '@/lib/fourklive/i18n';
 
 /* ──────────────────────────────────────────────────────────────────────────
    /admin — the service owner's panel for 4Klive TVs.
 
    Sign in with the admin password (the Worker's LICENSE_ADMIN_TOKEN). It is kept
    in memory only — never stored — so closing or reloading the tab signs out.
-   Lists every TV; for one TV: license (lifetime / 1 year / trial +7 days /
-   revoke), block / unblock, and its playlists (readable, editable).
+   Lists every TV with its status (watching, app open, playlist failing… from the
+   TV's own report, app 1.3.1+); for one TV: license (lifetime / 1 year / trial
+   +7 days / revoke), block / unblock, and its playlists (readable, editable).
    ────────────────────────────────────────────────────────────────────────── */
 
 type Status = { msg: string; kind: 'error' | 'success' } | null;
@@ -40,6 +43,28 @@ function badgeClass(lic: AdminDeviceRow['license']): string {
   return lic.status === 'trial' ? s.badgeTrial : s.badgeOk;
 }
 
+const STATE_BADGE: Record<HealthState, string> = {
+  watching: s.badgeOk,
+  open: s.badgeTrial,
+  locked: s.badgeBad,
+  background: s.badgeIdle,
+  offline: s.badgeIdle,
+  unknown: s.badgeIdle,
+};
+
+function HealthBadge({ t, health, lastSeenAt, now }: { t: Strings; health?: DeviceHealth | null; lastSeenAt: number; now: number }) {
+  const st = healthState(health, lastSeenAt, now);
+  return <span className={`${s.badge} ${STATE_BADGE[st]}`}>{t.admin.state(st)}</span>;
+}
+
+/** "now · Live TV" while watching, else "2 hours ago · Movie"; null when nothing was played. */
+function lastPlayText(t: Strings, h: DeviceHealth | null | undefined, lastSeenAt: number, now: number): string | null {
+  if (!h?.lastPlayAt) return null;
+  const when = healthState(h, lastSeenAt, now) === 'watching' ? t.admin.playingNow : fmtAgo(t, h.lastPlayAt, now);
+  const kind = t.admin.playKind(h.lastPlayKind);
+  return kind ? `${when} · ${kind}` : when;
+}
+
 export default function AdminContent() {
   const { lang, t, setLang } = useLang();
   const A = t.admin;
@@ -56,6 +81,12 @@ export default function AdminContent() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Playlist | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
+  // "Watching", "offline", "5 minutes ago" are relative to now: keep them current.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   async function signIn(event: FormEvent) {
     event.preventDefault();
@@ -226,6 +257,24 @@ export default function AdminContent() {
               </div>
             </div>
 
+            <h2 className={s.h2}>{A.sectionHealth}</h2>
+            {device.health ? (
+              <dl className={s.facts}>
+                <dt>{A.colStatus}</dt>
+                <dd><HealthBadge t={t} health={device.health} lastSeenAt={device.lastSeenAt} now={now} /></dd>
+                <dt>{A.screenLabel}</dt>
+                <dd>{A.screen(device.health.screen)}</dd>
+                <dt>{A.playlistLabel}</dt>
+                <dd className={playlistFailing(device.health) ? s.textBad : device.health.playlist === 'ok' ? s.textOk : undefined}>
+                  {A.playlist(device.health.playlist)}
+                </dd>
+                <dt>{A.lastPlayLabel}</dt>
+                <dd>{lastPlayText(t, device.health, device.lastSeenAt, now) ?? A.noPlay}</dd>
+              </dl>
+            ) : (
+              <p className={s.empty}>{A.noReport}</p>
+            )}
+
             <h2 className={s.h2}>{A.sectionLicense}</h2>
             <div className={s.actions}>
               <button type="button" className={`${s.btn} ${s.btnGold} ${s.btnSmall}`}
@@ -332,6 +381,7 @@ export default function AdminContent() {
                 <tr>
                   <th>{A.colCode}</th>
                   <th>{A.colDevice}</th>
+                  <th>{A.colStatus}</th>
                   <th>{A.colLastSeen}</th>
                   <th>{A.colLicense}</th>
                   <th>{A.colPlaylists}</th>
@@ -342,6 +392,11 @@ export default function AdminContent() {
                   <tr key={r.code} className={s.clickable} onClick={() => open(r.code)}>
                     <td><span className={s.secret}>{r.code}</span>{r.blocked && <> <span className={`${s.badge} ${s.badgeBad}`}>{A.blocked}</span></>}</td>
                     <td>{t.platform(r.platform)}{r.model ? <div className={s.itemMeta}>{r.model} · {A.version(r.appVersion || '?')}</div> : null}</td>
+                    <td>
+                      <HealthBadge t={t} health={r.health} lastSeenAt={r.lastSeenAt} now={now} />
+                      {playlistFailing(r.health) && <div className={`${s.itemMeta} ${s.textBad}`}>{A.playlist(r.health!.playlist)}</div>}
+                      {lastPlayText(t, r.health, r.lastSeenAt, now) && <div className={s.itemMeta}>▶ {lastPlayText(t, r.health, r.lastSeenAt, now)}</div>}
+                    </td>
                     <td>{fmtDateTime(t, r.lastSeenAt)}</td>
                     <td><span className={`${s.badge} ${badgeClass(r.license)}`}>{licenseLabel(t, r.license)}</span></td>
                     <td>{r.playlists}</td>

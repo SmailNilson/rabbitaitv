@@ -5,6 +5,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 
 import { useCallback, useSyncExternalStore } from 'react';
+import type { HealthState } from './health';
 
 export type Lang = 'en' | 'fr';
 
@@ -128,6 +129,43 @@ const en = {
     confirmDelete: (name: string) => `Delete the playlist “${name}”?`,
     done: 'Done.',
     planName: (plan: 'lifetime' | 'yearly'): string => (plan === 'lifetime' ? 'lifetime' : '1-year'),
+    colStatus: 'Status',
+    sectionHealth: 'TV status',
+    state: (s: HealthState): string =>
+      ({ watching: 'Watching', open: 'App open', background: 'In background', locked: 'Lock screen', offline: 'Offline', unknown: 'No report' })[s],
+    noReport: 'This TV runs an app older than 1.3.1: it sends no status report. It will once it is updated.',
+    screenLabel: 'Screen',
+    playlistLabel: 'Playlist',
+    lastPlayLabel: 'Last playback',
+    screen: (v: string): string =>
+      ({
+        activation: 'Activation (waiting for a working playlist)',
+        login: 'Manual login',
+        home: 'Browsing (home, menus)',
+        playing: 'Playing',
+        locked: 'Licence lock screen',
+        blocked: 'Blocked screen',
+        background: 'App in the background',
+      } as Record<string, string>)[v] ?? v,
+    playlist: (code: string | null): string => {
+      if (!code) return '—';
+      if (code === 'ok') return 'Connected ✓';
+      if (code === 'none') return 'No playlist yet';
+      if (code.startsWith('HTTP_')) return `Provider server error (${code.slice(5)})`;
+      return ({
+        AUTH_FAILED: 'Username or password refused',
+        ACCOUNT_EXPIRED: 'IPTV subscription expired',
+        ACCOUNT_BLOCKED: 'IPTV account blocked by the provider',
+        MAX_CONNECTIONS: 'Too many connections on this line',
+        NETWORK: 'Provider server unreachable',
+        PARSE: 'Unreadable answer (not an Xtream server?)',
+      } as Record<string, string>)[code] ?? `Error (${code})`;
+    },
+    playKind: (k: string | null): string =>
+      k ? (({ live: 'Live TV', vod: 'Movie', series: 'Series', catchup: 'Catch-up' } as Record<string, string>)[k] ?? k) : '',
+    noPlay: 'None reported yet',
+    justNow: 'just now',
+    playingNow: 'now',
   },
 };
 
@@ -253,6 +291,43 @@ const fr: Strings = {
     confirmDelete: (name: string) => `Supprimer la playlist « ${name} » ?`,
     done: 'C’est fait.',
     planName: (plan: 'lifetime' | 'yearly') => (plan === 'lifetime' ? 'à vie' : 'd’un an'),
+    colStatus: 'État',
+    sectionHealth: 'État du TV',
+    state: (s: HealthState): string =>
+      ({ watching: 'Regarde', open: 'App ouverte', background: 'En arrière-plan', locked: 'Écran de licence', offline: 'Hors ligne', unknown: 'Pas de rapport' })[s],
+    noReport: 'Ce TV a une version de l’app antérieure à 1.3.1 : il n’envoie pas d’état. Il le fera après la mise à jour.',
+    screenLabel: 'Écran',
+    playlistLabel: 'Playlist',
+    lastPlayLabel: 'Dernière lecture',
+    screen: (v: string): string =>
+      ({
+        activation: 'Activation (en attente d’une playlist qui marche)',
+        login: 'Saisie manuelle',
+        home: 'Navigation (accueil, menus)',
+        playing: 'Lecture',
+        locked: 'Écran de licence (bloqué)',
+        blocked: 'Écran « TV bloqué »',
+        background: 'App en arrière-plan',
+      } as Record<string, string>)[v] ?? v,
+    playlist: (code: string | null): string => {
+      if (!code) return '—';
+      if (code === 'ok') return 'Connectée ✓';
+      if (code === 'none') return 'Pas encore de playlist';
+      if (code.startsWith('HTTP_')) return `Erreur du serveur du fournisseur (${code.slice(5)})`;
+      return ({
+        AUTH_FAILED: 'Identifiants refusés',
+        ACCOUNT_EXPIRED: 'Abonnement IPTV expiré',
+        ACCOUNT_BLOCKED: 'Compte IPTV bloqué par le fournisseur',
+        MAX_CONNECTIONS: 'Trop de connexions sur cette ligne',
+        NETWORK: 'Serveur du fournisseur injoignable',
+        PARSE: 'Réponse illisible (pas un serveur Xtream ?)',
+      } as Record<string, string>)[code] ?? `Erreur (${code})`;
+    },
+    playKind: (k: string | null): string =>
+      k ? (({ live: 'TV en direct', vod: 'Film', series: 'Série', catchup: 'Replay' } as Record<string, string>)[k] ?? k) : '',
+    noPlay: 'Aucune pour l’instant',
+    justNow: 'à l’instant',
+    playingNow: 'en ce moment',
   },
 };
 
@@ -316,4 +391,15 @@ export function licenseLabel(t: Strings, lic: { status: string; plan: string; ex
   if (lic.plan === 'lifetime') return t.license.lifetime;
   if (lic.plan === 'yearly') return t.license.yearlyUntil(fmtDate(t, lic.expiresAt));
   return t.license.trialUntil(fmtDate(t, lic.expiresAt));
+}
+
+/** "5 minutes ago" / "il y a 5 minutes" — `justNow` under a minute. */
+export function fmtAgo(t: Strings, ms: number | null | undefined, now: number): string {
+  if (!ms) return t.common.never;
+  const sec = Math.max(0, Math.round((now - ms) / 1000));
+  if (sec < 60) return t.admin.justNow;
+  const rtf = new Intl.RelativeTimeFormat(t.locale, { numeric: 'auto' });
+  if (sec < 3600) return rtf.format(-Math.round(sec / 60), 'minute');
+  if (sec < 86_400) return rtf.format(-Math.round(sec / 3600), 'hour');
+  return rtf.format(-Math.round(sec / 86_400), 'day');
 }

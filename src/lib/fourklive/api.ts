@@ -82,6 +82,22 @@ export interface ClientDevice {
   playlistsRev: number;
 }
 
+/**
+ * What the TV last said about itself (app 1.3.1+, the Worker's health.ts): the screen it
+ * shows, whether its playlist connected, and when it last played something (kind only).
+ */
+export interface DeviceHealth {
+  /** activation | login | home | playing | locked | blocked | background */
+  screen: string;
+  /** ok | none | the app's error code (AUTH_FAILED, ACCOUNT_EXPIRED, NETWORK, HTTP_513…) */
+  playlist: string | null;
+  lastPlayAt: number | null;
+  /** live | vod | series | catchup */
+  lastPlayKind: string | null;
+  /** When the Worker stored this report. */
+  at: number;
+}
+
 export interface AdminDeviceRow {
   code: string;
   platform: string;
@@ -92,12 +108,15 @@ export interface AdminDeviceRow {
   createdAt: number;
   playlists: number;
   license: License | null;
+  /** null for apps older than 1.3.1 (absent from an older Worker). */
+  health?: DeviceHealth | null;
 }
 
 export interface AdminDevice extends ClientDevice {
   model: string;
   blocked: boolean;
   createdAt: number;
+  health?: DeviceHealth | null;
 }
 
 /* ------------------------------------------------------------------ calls */
