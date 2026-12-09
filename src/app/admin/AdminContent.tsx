@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import PlaylistForm from '@/components/fourklive/PlaylistForm';
+import UsageHistory from '@/components/fourklive/UsageHistory';
 import s from '@/components/fourklive/fourklive.module.css';
 import {
   ApiError,
@@ -15,7 +16,7 @@ import {
   type PlaylistInput,
 } from '@/lib/fourklive/api';
 import { healthState, playlistFailing, type HealthState } from '@/lib/fourklive/health';
-import { fmtAgo, fmtDate, fmtDateTime, licenseLabel, useLang, type Strings } from '@/lib/fourklive/i18n';
+import { fmtAgo, fmtDate, fmtDateTime, fmtDuration, licenseLabel, useLang, type Strings } from '@/lib/fourklive/i18n';
 
 /* ──────────────────────────────────────────────────────────────────────────
    /admin — the service owner's panel for 4Klive TVs.
@@ -23,8 +24,9 @@ import { fmtAgo, fmtDate, fmtDateTime, licenseLabel, useLang, type Strings } fro
    Sign in with the admin password (the Worker's LICENSE_ADMIN_TOKEN). It is kept
    in memory only — never stored — so closing or reloading the tab signs out.
    Lists every TV with its status (watching, app open, playlist failing… from the
-   TV's own report, app 1.3.1+); for one TV: license (lifetime / 1 year / trial
-   +7 days / revoke), block / unblock, and its playlists (readable, editable).
+   TV's own report, app 1.3.1+) and its last 7 days of use; for one TV: its 90-day
+   usage history, license (lifetime / 1 year / trial +7 days / revoke), block /
+   unblock, and its playlists (readable, editable).
    ────────────────────────────────────────────────────────────────────────── */
 
 type Status = { msg: string; kind: 'error' | 'success' } | null;
@@ -272,8 +274,11 @@ export default function AdminContent() {
                 <dd>{lastPlayText(t, device.health, device.lastSeenAt, now) ?? A.noPlay}</dd>
               </dl>
             ) : (
-              <p className={s.empty}>{A.noReport}</p>
+              <p className={s.empty}>{device.platform === 'tizen' ? A.noReportSamsung : A.noReport}</p>
             )}
+
+            <h2 className={s.h2}>{A.sectionUsage}</h2>
+            <UsageHistory key={device.code} t={t} days={device.usage ?? []} reportsWatching={!!device.health} now={now} />
 
             <h2 className={s.h2}>{A.sectionLicense}</h2>
             <div className={s.actions}>
@@ -382,6 +387,8 @@ export default function AdminContent() {
                   <th>{A.colCode}</th>
                   <th>{A.colDevice}</th>
                   <th>{A.colStatus}</th>
+                  <th>{A.colActive}</th>
+                  <th title={A.avgHint}>{A.colAvg}</th>
                   <th>{A.colLastSeen}</th>
                   <th>{A.colLicense}</th>
                   <th>{A.colPlaylists}</th>
@@ -396,6 +403,13 @@ export default function AdminContent() {
                       <HealthBadge t={t} health={r.health} lastSeenAt={r.lastSeenAt} now={now} />
                       {playlistFailing(r.health) && <div className={`${s.itemMeta} ${s.textBad}`}>{A.playlist(r.health!.playlist)}</div>}
                       {lastPlayText(t, r.health, r.lastSeenAt, now) && <div className={s.itemMeta}>▶ {lastPlayText(t, r.health, r.lastSeenAt, now)}</div>}
+                    </td>
+                    <td>{r.usage7 ? `${r.usage7.activeDays}/7` : '—'}</td>
+                    <td title={A.avgHint}>
+                      {!r.usage7?.activeDays ? '—' : r.usage7.openS > 0 ? fmtDuration(t, r.usage7.openS / r.usage7.activeDays) : A.lessThanMin}
+                      {r.usage7?.activeDays && r.usage7.watchS > 0
+                        ? <div className={s.itemMeta}>▶ {fmtDuration(t, r.usage7.watchS / r.usage7.activeDays)}</div>
+                        : null}
                     </td>
                     <td>{fmtDateTime(t, r.lastSeenAt)}</td>
                     <td><span className={`${s.badge} ${badgeClass(r.license)}`}>{licenseLabel(t, r.license)}</span></td>

@@ -134,6 +134,7 @@ const en = {
     state: (s: HealthState): string =>
       ({ watching: 'Watching', open: 'App open', background: 'In background', locked: 'Lock screen', offline: 'Offline', unknown: 'No report' })[s],
     noReport: 'This TV runs an app older than 1.3.1: it sends no status report. It will once it is updated.',
+    noReportSamsung: 'The Samsung app does not send a status report yet. Its usage below is still counted.',
     screenLabel: 'Screen',
     playlistLabel: 'Playlist',
     lastPlayLabel: 'Last playback',
@@ -166,6 +167,29 @@ const en = {
     noPlay: 'None reported yet',
     justNow: 'just now',
     playingNow: 'now',
+    colActive: 'Active (7 d)',
+    colAvg: 'Avg / day',
+    avgHint: 'Average time the app was open, on the days it was used',
+    sectionUsage: 'Usage — last 90 days',
+    activeDaysLabel: 'Active days',
+    activeDays: (n: number) => `${n} out of 90`,
+    opensLabel: 'Openings',
+    openLabel: 'App open',
+    watchLabel: 'Watching',
+    kindsLabel: 'Watched',
+    dayLabel: 'Day',
+    today: 'today',
+    usageNone: 'No usage recorded yet. It starts at the TV’s next connection after the server update.',
+    usageNoWatch: 'Watching time is measured by the Android app 1.3.1 and later. Openings and time open are counted on every TV.',
+    usageApprox: 'Times are approximate (about ±10 minutes per opening).',
+    showAllDays: (n: number) => `Show all ${n} days`,
+    dayTip: (day: string, opens: number, open: string, watch: string | null) =>
+      `${day}: ${opens} opening${opens === 1 ? '' : 's'} · app open ${open}${watch ? ` · watching ${watch}` : ''}`,
+    noUseTip: (day: string) => `${day}: not used`,
+    chartLabel: (active: number) => `Daily usage chart, ${active} active days out of 90`,
+    lessThanMin: '< 1 min',
+    mins: (m: number) => `${m} min`,
+    hours: (h: number, m: number) => (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`),
   },
 };
 
@@ -296,6 +320,7 @@ const fr: Strings = {
     state: (s: HealthState): string =>
       ({ watching: 'Regarde', open: 'App ouverte', background: 'En arrière-plan', locked: 'Écran de licence', offline: 'Hors ligne', unknown: 'Pas de rapport' })[s],
     noReport: 'Ce TV a une version de l’app antérieure à 1.3.1 : il n’envoie pas d’état. Il le fera après la mise à jour.',
+    noReportSamsung: 'L’app Samsung n’envoie pas encore d’état. Son utilisation ci-dessous est quand même comptée.',
     screenLabel: 'Écran',
     playlistLabel: 'Playlist',
     lastPlayLabel: 'Dernière lecture',
@@ -328,6 +353,29 @@ const fr: Strings = {
     noPlay: 'Aucune pour l’instant',
     justNow: 'à l’instant',
     playingNow: 'en ce moment',
+    colActive: 'Actif (7 j)',
+    colAvg: 'Moy. / jour',
+    avgHint: 'Temps moyen d’app ouverte, sur les jours où elle a servi',
+    sectionUsage: 'Utilisation — 90 derniers jours',
+    activeDaysLabel: 'Jours actifs',
+    activeDays: (n: number) => `${n} sur 90`,
+    opensLabel: 'Ouvertures',
+    openLabel: 'App ouverte',
+    watchLabel: 'Visionnage',
+    kindsLabel: 'Types regardés',
+    dayLabel: 'Jour',
+    today: 'aujourd’hui',
+    usageNone: 'Aucune utilisation enregistrée pour l’instant. Ça commence à la prochaine connexion du TV après la mise à jour du serveur.',
+    usageNoWatch: 'Le temps de visionnage est mesuré par l’app Android à partir de la 1.3.1. Les ouvertures et le temps d’app ouverte sont comptés sur tous les TV.',
+    usageApprox: 'Les temps sont approximatifs (environ ±10 minutes par ouverture).',
+    showAllDays: (n: number) => `Afficher les ${n} jours`,
+    dayTip: (day: string, opens: number, open: string, watch: string | null) =>
+      `${day} : ${opens} ouverture${opens > 1 ? 's' : ''} · app ouverte ${open}${watch ? ` · visionnage ${watch}` : ''}`,
+    noUseTip: (day: string) => `${day} : pas utilisé`,
+    chartLabel: (active: number) => `Graphique d’utilisation par jour, ${active} jours actifs sur 90`,
+    lessThanMin: '< 1 min',
+    mins: (m: number) => `${m} min`,
+    hours: (h: number, m: number) => (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`),
   },
 };
 
@@ -391,6 +439,20 @@ export function licenseLabel(t: Strings, lic: { status: string; plan: string; ex
   if (lic.plan === 'lifetime') return t.license.lifetime;
   if (lic.plan === 'yearly') return t.license.yearlyUntil(fmtDate(t, lic.expiresAt));
   return t.license.trialUntil(fmtDate(t, lic.expiresAt));
+}
+
+/** "45 min", "2 h 10", "< 1 min"; "—" for nothing. */
+export function fmtDuration(t: Strings, sec: number): string {
+  if (!sec || sec <= 0) return '—';
+  const m = Math.round(sec / 60);
+  if (m < 1) return t.admin.lessThanMin;
+  if (m < 60) return t.admin.mins(m);
+  return t.admin.hours(Math.floor(m / 60), m % 60);
+}
+
+/** A "YYYY-MM-DD" calendar day as "Tue 9 Dec" / "mar. 9 déc." (the TV's day, not shifted). */
+export function fmtDay(t: Strings, d: string): string {
+  return new Intl.DateTimeFormat(t.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 }
 
 /** "5 minutes ago" / "il y a 5 minutes" — `justNow` under a minute. */
