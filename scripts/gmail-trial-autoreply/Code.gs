@@ -172,7 +172,7 @@ function confirmationBody_(firstName) {
 }
 
 function label_() {
-  return GmailApp.getUserLabelByName(CONFIG.doneLabel) || GmailApp.createUserLabel(CONFIG.doneLabel);
+  return GmailApp.getUserLabelByName(CONFIG.doneLabel) || GmailApp.createLabel(CONFIG.doneLabel);
 }
 
 function removeTriggers_() {
