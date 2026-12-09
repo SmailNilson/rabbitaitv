@@ -175,6 +175,11 @@ export default function FreeTrialForm() {
                                     Activate your free trial now in 2 quick steps. It takes about
                                     5 minutes.
                                 </p>
+                                {/* Emailed by scripts/gmail-trial-autoreply within 5 minutes. */}
+                                <p className="sent-note">
+                                    We also emailed these steps to <strong>{email}</strong>. Not in
+                                    your inbox? Check your spam folder.
+                                </p>
 
                                 <ol className="next-steps">
                                     <li>
@@ -736,6 +741,11 @@ export default function FreeTrialForm() {
 
                 .success-card strong {
                     color: var(--text);
+                }
+
+                .success-card .sent-note {
+                    font-size: 0.88rem;
+                    overflow-wrap: anywhere;
                 }
 
                 .next-steps {
