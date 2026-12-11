@@ -1,4 +1,4 @@
-/* Shared look for /activate and /admin — same card, fields and tabs as the site. */
+/* Shared look for /activate, /buy and /admin — same card, fields and tabs as the site. */
 
 .page {
   min-height: 100vh;
@@ -237,6 +237,27 @@
 .usageLegend i { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.4rem; border-radius: 2px; vertical-align: -0.05rem; }
 .usageKeyOpen { background: var(--text-dim); }
 .usageKeyWatch { background: var(--gold); }
+
+/* /buy — one card per plan */
+.plans { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1.2rem; }
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem;
+}
+.planBest { border-color: rgba(232, 177, 76, 0.55); box-shadow: 0 0 0 1px rgba(232, 177, 76, 0.25); }
+.planHead { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.planName { font-family: var(--font-heading); font-weight: 800; font-size: 1.15rem; }
+.planPrice { font-family: var(--font-heading); font-weight: 800; font-size: 1.5rem; color: var(--gold); white-space: nowrap; }
+.planNote { color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 0.5rem; }
+.ribbon { align-self: flex-start; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--gold-soft); color: var(--gold); }
+.help { margin: 1.2rem 0 0; font-size: 0.88rem; color: var(--text-muted); }
+.help a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
 
 @media (max-width: 560px) {
   .row { flex-direction: column; }
