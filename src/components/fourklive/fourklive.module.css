@@ -185,6 +185,9 @@
 .badgeOk { background: var(--gold-soft); color: var(--gold); }
 .badgeTrial { background: rgba(120, 170, 255, 0.14); color: #9cc0ff; }
 .badgeBad { background: var(--primary-soft); color: #ff8fa3; }
+.badgeIdle { background: var(--elevated); color: var(--text-muted); }
+.textBad { color: #ff8fa3; }
+.textOk { color: var(--gold); }
 
 .formBox {
   border: 1px solid var(--border);
@@ -219,6 +222,21 @@
 .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
 .panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem; background: var(--background); }
 .secret { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.45rem 1.1rem; margin: 0; font-size: 0.92rem; line-height: 1.5; }
+.facts dt { color: var(--text-muted); }
+.facts dd { margin: 0; }
+
+/* Admin: 90-day usage chart (one bar per day: time open, the watched part in gold). */
+.usageChart { display: flex; align-items: flex-end; gap: 1px; height: 76px; margin-top: 1rem; border-bottom: 1px solid var(--border-strong); }
+.usageCol { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.usageCol:hover .usageBar { filter: brightness(1.35); }
+.usageBar { width: 100%; display: flex; align-items: flex-end; background: var(--text-dim); border-radius: 2px 2px 0 0; overflow: hidden; }
+.usageWatch { width: 100%; background: var(--gold); }
+.usageAxis { display: flex; justify-content: space-between; margin-top: 0.3rem; color: var(--text-dim); font-size: 0.75rem; }
+.usageLegend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.6rem 0 1rem; color: var(--text-muted); font-size: 0.8rem; }
+.usageLegend i { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.4rem; border-radius: 2px; vertical-align: -0.05rem; }
+.usageKeyOpen { background: var(--text-dim); }
+.usageKeyWatch { background: var(--gold); }
 
 @media (max-width: 560px) {
   .row { flex-direction: column; }

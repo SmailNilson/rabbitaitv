@@ -5,6 +5,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 
 import { useCallback, useSyncExternalStore } from 'react';
+import type { HealthState } from './health';
 
 export type Lang = 'en' | 'fr';
 
@@ -128,6 +129,67 @@ const en = {
     confirmDelete: (name: string) => `Delete the playlist “${name}”?`,
     done: 'Done.',
     planName: (plan: 'lifetime' | 'yearly'): string => (plan === 'lifetime' ? 'lifetime' : '1-year'),
+    colStatus: 'Status',
+    sectionHealth: 'TV status',
+    state: (s: HealthState): string =>
+      ({ watching: 'Watching', open: 'App open', background: 'In background', locked: 'Lock screen', offline: 'Offline', unknown: 'No report' })[s],
+    noReport: 'This TV runs an app older than 1.3.1: it sends no status report. It will once it is updated.',
+    noReportSamsung: 'The Samsung app does not send a status report yet. Its usage below is still counted.',
+    screenLabel: 'Screen',
+    playlistLabel: 'Playlist',
+    lastPlayLabel: 'Last playback',
+    screen: (v: string): string =>
+      ({
+        activation: 'Activation (waiting for a working playlist)',
+        login: 'Manual login',
+        home: 'Browsing (home, menus)',
+        playing: 'Playing',
+        locked: 'Licence lock screen',
+        blocked: 'Blocked screen',
+        background: 'App in the background',
+      } as Record<string, string>)[v] ?? v,
+    playlist: (code: string | null): string => {
+      if (!code) return '—';
+      if (code === 'ok') return 'Connected ✓';
+      if (code === 'none') return 'No playlist yet';
+      if (code.startsWith('HTTP_')) return `Provider server error (${code.slice(5)})`;
+      return ({
+        AUTH_FAILED: 'Username or password refused',
+        ACCOUNT_EXPIRED: 'IPTV subscription expired',
+        ACCOUNT_BLOCKED: 'IPTV account blocked by the provider',
+        MAX_CONNECTIONS: 'Too many connections on this line',
+        NETWORK: 'Provider server unreachable',
+        PARSE: 'Unreadable answer (not an Xtream server?)',
+      } as Record<string, string>)[code] ?? `Error (${code})`;
+    },
+    playKind: (k: string | null): string =>
+      k ? (({ live: 'Live TV', vod: 'Movie', series: 'Series', catchup: 'Catch-up' } as Record<string, string>)[k] ?? k) : '',
+    noPlay: 'None reported yet',
+    justNow: 'just now',
+    playingNow: 'now',
+    colActive: 'Active (7 d)',
+    colAvg: 'Avg / day',
+    avgHint: 'Average time the app was open, on the days it was used',
+    sectionUsage: 'Usage — last 90 days',
+    activeDaysLabel: 'Active days',
+    activeDays: (n: number) => `${n} out of 90`,
+    opensLabel: 'Openings',
+    openLabel: 'App open',
+    watchLabel: 'Watching',
+    kindsLabel: 'Watched',
+    dayLabel: 'Day',
+    today: 'today',
+    usageNone: 'No usage recorded yet. It starts at the TV’s next connection after the server update.',
+    usageNoWatch: 'Watching time is measured by the Android app 1.3.1 and later. Openings and time open are counted on every TV.',
+    usageApprox: 'Times are approximate (about ±10 minutes per opening).',
+    showAllDays: (n: number) => `Show all ${n} days`,
+    dayTip: (day: string, opens: number, open: string, watch: string | null) =>
+      `${day}: ${opens} opening${opens === 1 ? '' : 's'} · app open ${open}${watch ? ` · watching ${watch}` : ''}`,
+    noUseTip: (day: string) => `${day}: not used`,
+    chartLabel: (active: number) => `Daily usage chart, ${active} active days out of 90`,
+    lessThanMin: '< 1 min',
+    mins: (m: number) => `${m} min`,
+    hours: (h: number, m: number) => (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`),
   },
 };
 
@@ -253,6 +315,67 @@ const fr: Strings = {
     confirmDelete: (name: string) => `Supprimer la playlist « ${name} » ?`,
     done: 'C’est fait.',
     planName: (plan: 'lifetime' | 'yearly') => (plan === 'lifetime' ? 'à vie' : 'd’un an'),
+    colStatus: 'État',
+    sectionHealth: 'État du TV',
+    state: (s: HealthState): string =>
+      ({ watching: 'Regarde', open: 'App ouverte', background: 'En arrière-plan', locked: 'Écran de licence', offline: 'Hors ligne', unknown: 'Pas de rapport' })[s],
+    noReport: 'Ce TV a une version de l’app antérieure à 1.3.1 : il n’envoie pas d’état. Il le fera après la mise à jour.',
+    noReportSamsung: 'L’app Samsung n’envoie pas encore d’état. Son utilisation ci-dessous est quand même comptée.',
+    screenLabel: 'Écran',
+    playlistLabel: 'Playlist',
+    lastPlayLabel: 'Dernière lecture',
+    screen: (v: string): string =>
+      ({
+        activation: 'Activation (en attente d’une playlist qui marche)',
+        login: 'Saisie manuelle',
+        home: 'Navigation (accueil, menus)',
+        playing: 'Lecture',
+        locked: 'Écran de licence (bloqué)',
+        blocked: 'Écran « TV bloqué »',
+        background: 'App en arrière-plan',
+      } as Record<string, string>)[v] ?? v,
+    playlist: (code: string | null): string => {
+      if (!code) return '—';
+      if (code === 'ok') return 'Connectée ✓';
+      if (code === 'none') return 'Pas encore de playlist';
+      if (code.startsWith('HTTP_')) return `Erreur du serveur du fournisseur (${code.slice(5)})`;
+      return ({
+        AUTH_FAILED: 'Identifiants refusés',
+        ACCOUNT_EXPIRED: 'Abonnement IPTV expiré',
+        ACCOUNT_BLOCKED: 'Compte IPTV bloqué par le fournisseur',
+        MAX_CONNECTIONS: 'Trop de connexions sur cette ligne',
+        NETWORK: 'Serveur du fournisseur injoignable',
+        PARSE: 'Réponse illisible (pas un serveur Xtream ?)',
+      } as Record<string, string>)[code] ?? `Erreur (${code})`;
+    },
+    playKind: (k: string | null): string =>
+      k ? (({ live: 'TV en direct', vod: 'Film', series: 'Série', catchup: 'Replay' } as Record<string, string>)[k] ?? k) : '',
+    noPlay: 'Aucune pour l’instant',
+    justNow: 'à l’instant',
+    playingNow: 'en ce moment',
+    colActive: 'Actif (7 j)',
+    colAvg: 'Moy. / jour',
+    avgHint: 'Temps moyen d’app ouverte, sur les jours où elle a servi',
+    sectionUsage: 'Utilisation — 90 derniers jours',
+    activeDaysLabel: 'Jours actifs',
+    activeDays: (n: number) => `${n} sur 90`,
+    opensLabel: 'Ouvertures',
+    openLabel: 'App ouverte',
+    watchLabel: 'Visionnage',
+    kindsLabel: 'Types regardés',
+    dayLabel: 'Jour',
+    today: 'aujourd’hui',
+    usageNone: 'Aucune utilisation enregistrée pour l’instant. Ça commence à la prochaine connexion du TV après la mise à jour du serveur.',
+    usageNoWatch: 'Le temps de visionnage est mesuré par l’app Android à partir de la 1.3.1. Les ouvertures et le temps d’app ouverte sont comptés sur tous les TV.',
+    usageApprox: 'Les temps sont approximatifs (environ ±10 minutes par ouverture).',
+    showAllDays: (n: number) => `Afficher les ${n} jours`,
+    dayTip: (day: string, opens: number, open: string, watch: string | null) =>
+      `${day} : ${opens} ouverture${opens > 1 ? 's' : ''} · app ouverte ${open}${watch ? ` · visionnage ${watch}` : ''}`,
+    noUseTip: (day: string) => `${day} : pas utilisé`,
+    chartLabel: (active: number) => `Graphique d’utilisation par jour, ${active} jours actifs sur 90`,
+    lessThanMin: '< 1 min',
+    mins: (m: number) => `${m} min`,
+    hours: (h: number, m: number) => (m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`),
   },
 };
 
@@ -316,4 +439,29 @@ export function licenseLabel(t: Strings, lic: { status: string; plan: string; ex
   if (lic.plan === 'lifetime') return t.license.lifetime;
   if (lic.plan === 'yearly') return t.license.yearlyUntil(fmtDate(t, lic.expiresAt));
   return t.license.trialUntil(fmtDate(t, lic.expiresAt));
+}
+
+/** "45 min", "2 h 10", "< 1 min"; "—" for nothing. */
+export function fmtDuration(t: Strings, sec: number): string {
+  if (!sec || sec <= 0) return '—';
+  const m = Math.round(sec / 60);
+  if (m < 1) return t.admin.lessThanMin;
+  if (m < 60) return t.admin.mins(m);
+  return t.admin.hours(Math.floor(m / 60), m % 60);
+}
+
+/** A "YYYY-MM-DD" calendar day as "Tue 9 Dec" / "mar. 9 déc." (the TV's day, not shifted). */
+export function fmtDay(t: Strings, d: string): string {
+  return new Intl.DateTimeFormat(t.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+}
+
+/** "5 minutes ago" / "il y a 5 minutes" — `justNow` under a minute. */
+export function fmtAgo(t: Strings, ms: number | null | undefined, now: number): string {
+  if (!ms) return t.common.never;
+  const sec = Math.max(0, Math.round((now - ms) / 1000));
+  if (sec < 60) return t.admin.justNow;
+  const rtf = new Intl.RelativeTimeFormat(t.locale, { numeric: 'auto' });
+  if (sec < 3600) return rtf.format(-Math.round(sec / 60), 'minute');
+  if (sec < 86_400) return rtf.format(-Math.round(sec / 3600), 'hour');
+  return rtf.format(-Math.round(sec / 86_400), 'day');
 }

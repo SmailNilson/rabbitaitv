@@ -82,6 +82,43 @@ export interface ClientDevice {
   playlistsRev: number;
 }
 
+/**
+ * What the TV last said about itself (app 1.3.1+, the Worker's health.ts): the screen it
+ * shows, whether its playlist connected, and when it last played something (kind only).
+ */
+export interface DeviceHealth {
+  /** activation | login | home | playing | locked | blocked | background */
+  screen: string;
+  /** ok | none | the app's error code (AUTH_FAILED, ACCOUNT_EXPIRED, NETWORK, HTTP_513…) */
+  playlist: string | null;
+  lastPlayAt: number | null;
+  /** live | vod | series | catchup */
+  lastPlayKind: string | null;
+  /** When the Worker stored this report. */
+  at: number;
+}
+
+/** One day of a TV's usage (the Worker's usage.ts), in the TV's own calendar. */
+export interface UsageDay {
+  /** YYYY-MM-DD */
+  d: string;
+  /** Times the app was opened (or brought back from the background). */
+  opens: number;
+  /** Seconds the app was open in the foreground (about ±10 min per opening). */
+  openS: number;
+  /** Seconds something was playing (app 1.3.1+). */
+  watchS: number;
+  /** live | vod | series | catchup */
+  kinds: string[];
+}
+
+/** The last 7 days at a glance (days with activity only). */
+export interface UsageWeek {
+  activeDays: number;
+  openS: number;
+  watchS: number;
+}
+
 export interface AdminDeviceRow {
   code: string;
   platform: string;
@@ -92,12 +129,19 @@ export interface AdminDeviceRow {
   createdAt: number;
   playlists: number;
   license: License | null;
+  /** null for apps older than 1.3.1 (absent from an older Worker). */
+  health?: DeviceHealth | null;
+  /** null until the TV's first call after the usage history was deployed. */
+  usage7?: UsageWeek | null;
 }
 
 export interface AdminDevice extends ClientDevice {
   model: string;
   blocked: boolean;
   createdAt: number;
+  health?: DeviceHealth | null;
+  /** Last 90 days, oldest first, days with activity only. */
+  usage?: UsageDay[];
 }
 
 /* ------------------------------------------------------------------ calls */
