@@ -6,7 +6,8 @@ import { siteConfig } from '@/config/site';
 
 /* ──────────────────────────────────────────────────────────────────────────
    4Klive — product / landing page for the native TV player app.
-   The player is sold separately from the IPTV subscription: a 7-day free trial
+   The player is sold separately from the IPTV subscription (RabbitAI TV subscribers get a
+   1-year licence free, granted from /admin): a 7-day free trial
    BUILT INTO THE APP (auto-starts on first launch — no signup), then a one-time
    Lifetime licence or a Yearly plan. PRICING below is the single source of truth
    for this page (kept in sync with the Stripe defaults in the backend).
@@ -138,12 +139,12 @@ const steps = [
 
 const faqs = [
   {
-    q: 'Is my subscription included in the app?',
-    a: 'No — 4Klive is the player. Your channels, movies and series come from your RabbitAI TV subscription. The app licence and the subscription are billed separately.',
+    q: 'Is 4Klive included with my RabbitAI TV subscription?',
+    a: 'Yes: with any RabbitAI TV subscription, your 4Klive licence is free for 1 year. Send us your TV code on WhatsApp and we activate it. 4Klive is the player; your channels, movies and series come from your subscription.',
   },
   {
     q: `What happens after the ${TRIAL_DAYS}-day free trial?`,
-    a: `You can keep using 4Klive by buying a one-time Lifetime licence or a Yearly plan. If you do nothing, the app simply locks until you activate — your subscription is unaffected.`,
+    a: `You can keep using 4Klive by buying a one-time Lifetime licence or a Yearly plan, or get it free for 1 year with a RabbitAI TV subscription. If you do nothing, the app simply locks until you activate — your subscription is unaffected.`,
   },
   {
     q: 'Which devices are supported?',
@@ -309,7 +310,7 @@ export default function FourkliveContent() {
             <span className="note-text">
               After installing, open 4Klive — it shows a <strong>TV code &amp; PIN</strong>. Activate it
               with your <Link href="/pricing" className="ilink">RabbitAI TV subscription</Link> and start
-              watching. The app is free for {TRIAL_DAYS} days, then a one-time or yearly licence (see pricing).
+              watching. The app is free for {TRIAL_DAYS} days, then <strong>free for 1 year with your RabbitAI TV subscription</strong>, or a one-time or yearly licence (see pricing).
             </span>
           </p>
         </div>
@@ -405,8 +406,8 @@ export default function FourkliveContent() {
           <p className="price-note">
             <span className="note-ico" aria-hidden="true">i</span>
             <span className="note-text">
-              The 4Klive licence unlocks the <strong>player</strong>. Channels, movies &amp; series come from your{' '}
-              <Link href="/pricing" className="ilink">RabbitAI TV subscription</Link> — billed separately. Each licence activates one TV.
+              <strong>Free for 1 year with a{' '}
+              <Link href="/pricing" className="ilink">RabbitAI TV subscription</Link></strong>: send us your TV code on WhatsApp. The licence unlocks the <strong>player</strong>; channels, movies &amp; series come from your subscription. Each licence activates one TV.
             </span>
           </p>
         </div>

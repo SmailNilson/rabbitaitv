@@ -118,7 +118,7 @@ const en = {
     confirming: 'Payment received — activating your TV…',
     done: 'Thank you! Your license is active. Your TV unlocks on its own within a minute (if the app is closed, just open it).',
     slow: (code: string) => `Payment received, but the activation is taking longer than usual. Send us your TV code (${code}) on WhatsApp and we’ll sort it out.`,
-    help: 'Questions? Write to us on WhatsApp.',
+    help: 'RabbitAI TV subscriber? Your licence is free for 1 year: write to us on WhatsApp.',
   },
 
   admin: {
@@ -335,7 +335,7 @@ const fr: Strings = {
     confirming: 'Paiement reçu — activation de votre TV…',
     done: 'Merci ! Votre licence est active. Votre TV se débloque toute seule en moins d’une minute (si l’app est fermée, ouvrez-la).',
     slow: (code: string) => `Paiement reçu, mais l’activation prend plus de temps que d’habitude. Envoyez-nous le code de votre TV (${code}) sur WhatsApp et nous réglons ça.`,
-    help: 'Une question ? Écrivez-nous sur WhatsApp.',
+    help: 'Abonné RabbitAI TV ? Votre licence est offerte 1 an : écrivez-nous sur WhatsApp.',
   },
 
   admin: {
