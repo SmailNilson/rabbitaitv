@@ -44,56 +44,50 @@ const STEPS = [
 
 type Lead = { name: string; email: string; country: string; channels: string[]; note: string };
 
-/** Fetch that gives up after `ms` (AbortSignal.timeout is missing on older TVs/phones). */
-async function fetchWithin(url: string, init: RequestInit, ms: number): Promise<Response> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
-    try {
-        return await fetch(url, { ...init, signal: controller.signal });
-    } finally {
-        clearTimeout(timer);
-    }
-}
+/** How long the visitor waits at most: past this, the request goes on in the background. */
+const WAIT_MS = 4000;
 
-async function sendViaSite(lead: Lead): Promise<boolean> {
-    try {
-        const res = await fetchWithin('/api/free-trial', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(lead),
-        }, 15_000);
-        return res.ok;
-    } catch {
-        return false;
-    }
-}
-
-async function sendDirect(lead: Lead): Promise<boolean> {
-    try {
-        const res = await fetch(`https://formsubmit.co/ajax/${siteConfig.contact.email}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-            },
-            body: JSON.stringify({
-                _subject: `Free Trial Request - ${lead.name}`,
-                _template: 'table',
-                _captcha: 'false',
-                // "Reply" in Gmail then goes to the customer, not back to our own address.
-                _replyto: lead.email,
-                Name: lead.name,
-                Email: lead.email,
-                Country: lead.country,
-                'Channels wanted': lead.channels.length > 0 ? lead.channels.join(', ') : 'Not specified',
-                Note: lead.note || 'No note',
-            }),
-        });
-        const data = await res.json();
-        return res.ok && (data.success === 'true' || data.success === true);
-    } catch {
-        return false;
-    }
+/**
+ * Sends the request to FormSubmit (which emails contact.rabbitaitv) from the
+ * visitor's browser, without waiting for its answer: FormSubmit can take a minute
+ * or more to answer (2026-12-16), so visitors gave up on "Sending...".
+ *
+ * - Form-encoded with a CORS-safe Accept header: a "simple" request, so no CORS
+ *   preflight (which alone took 15-17 s).
+ * - keepalive: the browser finishes the request even if the visitor leaves.
+ * - A failure within WAIT_MS (offline, refused) still shows the error message;
+ *   after that the request is assumed to go through.
+ *
+ * Posting from our server instead did not work: FormSubmit never delivered the
+ * requests forwarded from Vercel (#48).
+ */
+async function sendToFormSubmit(lead: Lead): Promise<boolean> {
+    const body = new URLSearchParams({
+        _subject: `Free Trial Request - ${lead.name}`,
+        _template: 'table',
+        _captcha: 'false',
+        // "Reply" in Gmail then goes to the customer, not back to our own address.
+        _replyto: lead.email,
+        Name: lead.name,
+        Email: lead.email,
+        Country: lead.country,
+        'Channels wanted': lead.channels.length > 0 ? lead.channels.join(', ') : 'Not specified',
+        Note: lead.note || 'No note',
+    });
+    const sent = fetch(`https://formsubmit.co/ajax/${siteConfig.contact.email}`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body,
+        keepalive: true,
+    })
+        .then(async (res) => {
+            const data = (await res.json().catch(() => null)) as { success?: unknown } | null;
+            return res.ok && (data?.success === 'true' || data?.success === true);
+        })
+        .catch(() => false);
+    const stillSending = new Promise<'pending'>((resolve) => setTimeout(() => resolve('pending'), WAIT_MS));
+    const first = await Promise.race([sent, stillSending]);
+    return first === 'pending' ? true : first;
 }
 
 export default function FreeTrialForm() {
@@ -126,11 +120,7 @@ export default function FreeTrialForm() {
         if (status === 'sending') return;
         setStatus('sending');
 
-        const lead = { name, email, country, channels, note };
-        // Our own route answers at once and forwards to FormSubmit afterwards
-        // (FormSubmit itself can take a minute or more). If it fails, post to
-        // FormSubmit directly as before.
-        const ok = (await sendViaSite(lead)) || (await sendDirect(lead));
+        const ok = await sendToFormSubmit({ name, email, country, channels, note });
         if (ok) {
             setStatus('success');
             trackEvent('generate_lead', { form: 'free_trial', country });
