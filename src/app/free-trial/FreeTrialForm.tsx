@@ -42,6 +42,60 @@ const STEPS = [
     'Send us your TV code on WhatsApp, we activate it in minutes',
 ];
 
+type Lead = { name: string; email: string; country: string; channels: string[]; note: string };
+
+/** Fetch that gives up after `ms` (AbortSignal.timeout is missing on older TVs/phones). */
+async function fetchWithin(url: string, init: RequestInit, ms: number): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+        return await fetch(url, { ...init, signal: controller.signal });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function sendViaSite(lead: Lead): Promise<boolean> {
+    try {
+        const res = await fetchWithin('/api/free-trial', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(lead),
+        }, 15_000);
+        return res.ok;
+    } catch {
+        return false;
+    }
+}
+
+async function sendDirect(lead: Lead): Promise<boolean> {
+    try {
+        const res = await fetch(`https://formsubmit.co/ajax/${siteConfig.contact.email}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+            },
+            body: JSON.stringify({
+                _subject: `Free Trial Request - ${lead.name}`,
+                _template: 'table',
+                _captcha: 'false',
+                // "Reply" in Gmail then goes to the customer, not back to our own address.
+                _replyto: lead.email,
+                Name: lead.name,
+                Email: lead.email,
+                Country: lead.country,
+                'Channels wanted': lead.channels.length > 0 ? lead.channels.join(', ') : 'Not specified',
+                Note: lead.note || 'No note',
+            }),
+        });
+        const data = await res.json();
+        return res.ok && (data.success === 'true' || data.success === true);
+    } catch {
+        return false;
+    }
+}
+
 export default function FreeTrialForm() {
     const [status, setStatus] = useState<Status>('idle');
     const [name, setName] = useState('');
@@ -72,34 +126,15 @@ export default function FreeTrialForm() {
         if (status === 'sending') return;
         setStatus('sending');
 
-        try {
-            const res = await fetch(`https://formsubmit.co/ajax/${siteConfig.contact.email}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                body: JSON.stringify({
-                    _subject: `Free Trial Request - ${name}`,
-                    _template: 'table',
-                    _captcha: 'false',
-                    // "Reply" in Gmail then goes to the customer, not back to our own address.
-                    _replyto: email,
-                    Name: name,
-                    Email: email,
-                    Country: country,
-                    'Channels wanted': channels.length > 0 ? channels.join(', ') : 'Not specified',
-                    Note: note || 'No note',
-                }),
-            });
-            const data = await res.json();
-            if (res.ok && (data.success === 'true' || data.success === true)) {
-                setStatus('success');
-                trackEvent('generate_lead', { form: 'free_trial', country });
-            } else {
-                setStatus('error');
-            }
-        } catch {
+        const lead = { name, email, country, channels, note };
+        // Our own route answers at once and forwards to FormSubmit afterwards
+        // (FormSubmit itself can take a minute or more). If it fails, post to
+        // FormSubmit directly as before.
+        const ok = (await sendViaSite(lead)) || (await sendDirect(lead));
+        if (ok) {
+            setStatus('success');
+            trackEvent('generate_lead', { form: 'free_trial', country });
+        } else {
             setStatus('error');
         }
     };
