@@ -23,7 +23,8 @@ import { fmtAgo, fmtDate, fmtDateTime, fmtDuration, licenseLabel, useLang, type 
 
    Sign in with the admin password (the Worker's LICENSE_ADMIN_TOKEN). It is kept
    in memory only — never stored — so closing or reloading the tab signs out.
-   Lists every TV with its status (watching, app open, playlist failing… from the
+   Lists every TV (all pages at once, last seen first; a header click sorts by
+   that column) with its status (watching, app open, playlist failing… from the
    TV's own report, app 1.3.1+) and its last 7 days of use; for one TV: its 90-day
    usage history, license (lifetime / 1 year / trial +7 days / revoke), block /
    unblock, and its playlists (readable, editable).
@@ -59,6 +60,55 @@ function HealthBadge({ t, health, lastSeenAt, now }: { t: Strings; health?: Devi
   return <span className={`${s.badge} ${STATE_BADGE[st]}`}>{t.admin.state(st)}</span>;
 }
 
+/**
+ * Every TV. The Worker hands them out 50 at a time in key order (not by date), so a
+ * TV added today can sit on any page: read them all before sorting.
+ */
+async function fetchAllDevices(token: string): Promise<AdminDeviceRow[]> {
+  const all = new Map<string, AdminDeviceRow>();
+  let cursor: string | null = null;
+  for (let i = 0; i < 100; i++) {
+    const page = await adminApi.devices(token, cursor);
+    for (const d of page.devices) all.set(d.code, d);
+    cursor = page.cursor;
+    if (!cursor) break;
+  }
+  return [...all.values()];
+}
+
+type SortKey = 'code' | 'device' | 'active' | 'avg' | 'lastSeen' | 'license' | 'playlists';
+type Sort = { key: SortKey; desc: boolean };
+const DEFAULT_SORT: Sort = { key: 'lastSeen', desc: true };
+/** Text columns start A→Z, the others biggest / newest first. */
+const TEXT_KEYS: SortKey[] = ['code', 'device'];
+
+/** Lifetime, then active yearly, then trial, then expired / none; ties by expiry. */
+function licenseRank(lic: AdminDeviceRow['license']): number {
+  if (!lic || lic.status === 'expired') return 0;
+  if (lic.plan === 'lifetime') return 4e15;
+  return (lic.status === 'trial' ? 1e15 : 2e15) + (lic.expiresAt ?? 0);
+}
+
+function sortValue(r: AdminDeviceRow, key: SortKey): number | string {
+  switch (key) {
+    case 'code': return r.code;
+    case 'device': return `${r.platform} ${r.model ?? ''}`.toLowerCase();
+    case 'active': return r.usage7?.activeDays ?? 0;
+    case 'avg': return r.usage7?.activeDays ? r.usage7.openS / r.usage7.activeDays : 0;
+    case 'lastSeen': return r.lastSeenAt ?? 0;
+    case 'license': return licenseRank(r.license);
+    case 'playlists': return r.playlists;
+  }
+}
+
+function compareRows(a: AdminDeviceRow, b: AdminDeviceRow, sort: Sort): number {
+  const va = sortValue(a, sort.key);
+  const vb = sortValue(b, sort.key);
+  const c = typeof va === 'string' ? va.localeCompare(vb as string) : va - (vb as number);
+  // Ties: most recently seen first, whatever the direction.
+  return (sort.desc ? -c : c) || (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0);
+}
+
 /** "now · Live TV" while watching, else "2 hours ago · Movie"; null when nothing was played. */
 function lastPlayText(t: Strings, h: DeviceHealth | null | undefined, lastSeenAt: number, now: number): string | null {
   if (!h?.lastPlayAt) return null;
@@ -74,7 +124,7 @@ export default function AdminContent() {
   const [password, setPassword] = useState('');
   const [token, setToken] = useState<string | null>(null);
   const [rows, setRows] = useState<AdminDeviceRow[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
@@ -96,11 +146,10 @@ export default function AdminContent() {
     setBusy(true);
     setStatus(null);
     try {
-      const page = await adminApi.devices(password);
+      const all = await fetchAllDevices(password);
       setToken(password);
       setPassword('');
-      setRows(page.devices);
-      setCursor(page.cursor);
+      setRows(all);
     } catch (e) {
       setStatus({ msg: errorText(t, e), kind: 'error' });
     } finally {
@@ -111,7 +160,6 @@ export default function AdminContent() {
   function signOut() {
     setToken(null);
     setRows([]);
-    setCursor(null);
     setDevice(null);
     setStatus(null);
   }
@@ -119,23 +167,15 @@ export default function AdminContent() {
   async function reloadList() {
     if (!token) return;
     try {
-      const page = await adminApi.devices(token);
-      setRows(page.devices);
-      setCursor(page.cursor);
+      setRows(await fetchAllDevices(token));
     } catch (e) {
       handleError(e);
     }
   }
 
-  async function loadMore() {
-    if (!token || !cursor) return;
-    try {
-      const page = await adminApi.devices(token, cursor);
-      setRows((prev) => [...prev, ...page.devices.filter((d) => !prev.some((p) => p.code === d.code))]);
-      setCursor(page.cursor);
-    } catch (e) {
-      handleError(e);
-    }
+  /** A header click sorts by that column; a second click on it flips the order. */
+  function sortBy(key: SortKey) {
+    setSort((cur) => (cur.key === key ? { key, desc: !cur.desc } : { key, desc: !TEXT_KEYS.includes(key) }));
   }
 
   function handleError(e: unknown) {
@@ -187,7 +227,7 @@ export default function AdminContent() {
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const qCode = normalizeCode(filter);
-    const list = [...rows].sort((a, b) => (b.lastSeenAt ?? 0) - (a.lastSeenAt ?? 0));
+    const list = [...rows].sort((a, b) => compareRows(a, b, sort));
     if (!q) return list;
     return list.filter(
       (r) =>
@@ -196,7 +236,7 @@ export default function AdminContent() {
         r.platform?.toLowerCase().includes(q) ||
         t.platform(r.platform).toLowerCase().includes(q),
     );
-  }, [rows, filter, t]);
+  }, [rows, filter, sort, t]);
 
   const header = (
     <div className={s.top}>
@@ -234,6 +274,17 @@ export default function AdminContent() {
 
   /* ------------------------------ panel ------------------------------ */
   const codeTyped = normalizeCode(filter);
+
+  const sortTh = (key: SortKey, label: string, title?: string) => {
+    const on = sort.key === key;
+    return (
+      <th title={title} aria-sort={on ? (sort.desc ? 'descending' : 'ascending') : undefined}>
+        <button type="button" className={`${s.sortBtn} ${on ? s.sorted : ''}`} onClick={() => sortBy(key)}>
+          {label}{on ? (sort.desc ? ' ▼' : ' ▲') : ''}
+        </button>
+      </th>
+    );
+  };
 
   return (
     <div className={s.page}>
@@ -374,7 +425,7 @@ export default function AdminContent() {
             <button type="button" className={`${s.btn} ${s.btnSmall}`} onClick={() => open(codeTyped)}>{A.open} {codeTyped.slice(0, 4)}-{codeTyped.slice(4)}</button>
           )}
           <button type="button" className={`${s.btn} ${s.btnGhost} ${s.btnSmall}`} onClick={reloadList}>{t.common.refresh}</button>
-          <span className={s.meta}>{A.tvs(rows.length)}{cursor ? '+' : ''}</span>
+          <span className={s.meta}>{A.tvs(rows.length)}</span>
         </div>
 
         {rows.length === 0 ? (
@@ -384,14 +435,14 @@ export default function AdminContent() {
             <table className={s.table}>
               <thead>
                 <tr>
-                  <th>{A.colCode}</th>
-                  <th>{A.colDevice}</th>
+                  {sortTh('code', A.colCode)}
+                  {sortTh('device', A.colDevice)}
                   <th>{A.colStatus}</th>
-                  <th>{A.colActive}</th>
-                  <th title={A.avgHint}>{A.colAvg}</th>
-                  <th>{A.colLastSeen}</th>
-                  <th>{A.colLicense}</th>
-                  <th>{A.colPlaylists}</th>
+                  {sortTh('active', A.colActive)}
+                  {sortTh('avg', A.colAvg, A.avgHint)}
+                  {sortTh('lastSeen', A.colLastSeen)}
+                  {sortTh('license', A.colLicense)}
+                  {sortTh('playlists', A.colPlaylists)}
                 </tr>
               </thead>
               <tbody>
@@ -421,11 +472,6 @@ export default function AdminContent() {
           </div>
         )}
 
-        {cursor && (
-          <p style={{ marginTop: '1rem' }}>
-            <button type="button" className={`${s.btn} ${s.btnGhost} ${s.btnSmall}`} onClick={loadMore}>{A.loadMore}</button>
-          </p>
-        )}
       </div>
     </div>
   );
