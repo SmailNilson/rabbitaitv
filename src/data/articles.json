@@ -10,7 +10,9 @@
         "readTime": "8 min",
         "publishedAt": "2026-10-05",
         "updatedAt": "2026-11-19",
-        "category": "Guide"
+        "category": "Guide",
+        "metaTitle": "Xtream Codes vs M3U: Add an IPTV Playlist on Android TV",
+        "metaDescription": "Xtream Codes or M3U? What each format is, how to get your Xtream login from an M3U link, how to add it on Android TV and Fire TV, and how to fix common errors."
     },
     {
         "id": 34,
@@ -50,7 +52,8 @@
         "readTime": "7 min",
         "publishedAt": "2026-04-01",
         "updatedAt": "2026-11-19",
-        "category": "Guide"
+        "category": "Guide",
+        "metaDescription": "Want IPTV on your Firestick in the USA? Compare the best free and paid options for 2026 and learn how to get the best streaming quality."
     },
     {
         "id": 22,
@@ -62,7 +65,8 @@
         "author": "RabbitAI Team",
         "readTime": "7 min",
         "publishedAt": "2026-04-01",
-        "category": "Review"
+        "category": "Review",
+        "metaDescription": "Buffering ruins the experience. See which IPTV providers deliver buffer-free 4K streaming in the USA in 2026, and why servers matter more than channel count."
     },
     {
         "id": 21,
@@ -75,7 +79,8 @@
         "readTime": "6 min",
         "publishedAt": "2026-04-01",
         "updatedAt": "2026-10-07",
-        "category": "Guide"
+        "category": "Guide",
+        "metaDescription": "Want local, national and premium US channels without the cable bill? See how modern IPTV gives you 1000+ channels for a fraction of the cost of cable."
     },
     {
         "id": 20,
@@ -88,7 +93,8 @@
         "readTime": "8 min",
         "publishedAt": "2026-04-01",
         "updatedAt": "2026-11-19",
-        "category": "Guide"
+        "category": "Guide",
+        "metaDescription": "IPTV buffering, freezing or not loading? Our 2026 troubleshooting guide covers the most common fixes to get your stream back to 4K quality fast."
     },
     {
         "id": 19,
@@ -114,7 +120,8 @@
         "readTime": "7 min",
         "publishedAt": "2026-03-31",
         "updatedAt": "2026-11-19",
-        "category": "Guide"
+        "category": "Guide",
+        "metaDescription": "Is your streaming safe? Our 2026 guide to IPTV security on Firestick: VPNs, verified apps, and how RabbitAI TV protects your privacy."
     },
     {
         "id": 15,
@@ -202,7 +209,8 @@
         "author": "RabbitAI Team",
         "readTime": "8 min",
         "publishedAt": "2026-02-03",
-        "category": "Review"
+        "category": "Review",
+        "metaTitle": "Marinios IPTV Review 2026: Is It Worth It? (Best Alternative)"
     },
     {
         "id": 6,
@@ -241,6 +249,7 @@
         "author": "RabbitAI Team",
         "readTime": "6 min",
         "publishedAt": "2026-03-23",
-        "category": "Guide"
+        "category": "Guide",
+        "metaDescription": "Looking for the most reliable IPTV service in the United States? See why 2026 is the year of 8K sports streaming and which subscription is the most stable."
     }
 ]
