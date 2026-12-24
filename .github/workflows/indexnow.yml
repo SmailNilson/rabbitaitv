@@ -1,0 +1,64 @@
+# Tells Bing (IndexNow) which pages changed, after each successful production
+# deployment on Vercel: sitemap pages whose lastmod is within the last 3 days.
+# Can also be started by hand (Actions → IndexNow → Run workflow).
+name: IndexNow
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Send sitemap pages changed in the last N days (ignored when "all" is ticked)
+        default: '3'
+      all:
+        description: Send every page of the sitemap
+        type: boolean
+        default: false
+      dry_run:
+        description: Only list the addresses, send nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    # Vercel reports its deployments to GitHub; only a successful Production one counts.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: node --test "scripts/**/*.test.mjs"
+      - name: Send to IndexNow
+        env:
+          EVENT: ${{ github.event_name }}
+          DAYS: ${{ inputs.days }}
+          ALL: ${{ inputs.all }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(--key-retries 6)
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ "$ALL" = "true" ]; then
+              args+=(--all)
+            else
+              case "$DAYS" in ''|*[!0-9]*) echo "days must be a whole number" >&2; exit 2;; esac
+              args+=(--since-days "$DAYS")
+            fi
+            if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          else
+            args+=(--since-days 3)
+          fi
+          node scripts/indexnow/indexnow.mjs "${args[@]}"

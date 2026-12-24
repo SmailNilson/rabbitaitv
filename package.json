@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "images:manifest": "node scripts/generate-image-manifest.mjs"
+    "images:manifest": "node scripts/generate-image-manifest.mjs",
+    "test": "node --test \"scripts/**/*.test.mjs\"",
+    "indexnow": "node scripts/indexnow/indexnow.mjs",
+    "page-dates": "node scripts/page-dates.mjs"
   },
   "dependencies": {
     "next": "16.1.6",
