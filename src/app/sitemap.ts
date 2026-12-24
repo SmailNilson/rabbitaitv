@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import articlesData from '@/data/articles.json';
+import pageDates from '@/data/pageDates.json';
 
 // All public, indexable pages. Sync with robots.ts
 // (only /checkout, /api and /admin are excluded from indexing).
@@ -13,26 +14,35 @@ export default function sitemap(): MetadataRoute.Sitemap {
         .sort()
         .reverse()[0];
 
+    // Static pages: date of the last commit that changed the page or what it shows,
+    // from src/data/pageDates.json (`npm run page-dates` after changing a page).
+    // IndexNow sends the pages whose date is recent, so keep it up to date.
+    const dates: Record<string, string> = pageDates;
+    const pageDate = (route: string) => dates[route];
+    const newest = (...d: (string | undefined)[]) => d.filter((x): x is string => !!x).sort().reverse()[0];
+
     const mainPages = [
         {
             url: `${baseUrl}`,
-            lastModified: latestArticleDate,
+            lastModified: newest(pageDate('/'), latestArticleDate),
             changeFrequency: 'weekly' as const,
             priority: 1.0,
         },
         {
             url: `${baseUrl}/pricing`,
+            lastModified: pageDate('/pricing'),
             changeFrequency: 'monthly' as const,
             priority: 0.9,
         },
         {
             url: `${baseUrl}/free-trial`,
+            lastModified: pageDate('/free-trial'),
             changeFrequency: 'monthly' as const,
             priority: 0.9,
         },
         {
             url: `${baseUrl}/blog`,
-            lastModified: latestArticleDate,
+            lastModified: newest(pageDate('/blog'), latestArticleDate),
             changeFrequency: 'daily' as const,
             priority: 0.9,
         },
@@ -50,31 +60,37 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const supportPages = [
         {
             url: `${baseUrl}/4klive`,
+            lastModified: pageDate('/4klive'),
             changeFrequency: 'monthly' as const,
             priority: 0.8,
         },
         {
             url: `${baseUrl}/setup-guide`,
+            lastModified: pageDate('/setup-guide'),
             changeFrequency: 'monthly' as const,
             priority: 0.7,
         },
         {
             url: `${baseUrl}/channels`,
+            lastModified: pageDate('/channels'),
             changeFrequency: 'weekly' as const,
             priority: 0.7,
         },
         {
             url: `${baseUrl}/about`,
+            lastModified: pageDate('/about'),
             changeFrequency: 'monthly' as const,
             priority: 0.6,
         },
         {
             url: `${baseUrl}/reseller`,
+            lastModified: pageDate('/reseller'),
             changeFrequency: 'monthly' as const,
             priority: 0.6,
         },
         {
             url: `${baseUrl}/contact`,
+            lastModified: pageDate('/contact'),
             changeFrequency: 'monthly' as const,
             priority: 0.5,
         },
@@ -84,11 +100,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const legalPages = [
         {
             url: `${baseUrl}/privacy-policy`,
+            lastModified: pageDate('/privacy-policy'),
             changeFrequency: 'yearly' as const,
             priority: 0.2,
         },
         {
             url: `${baseUrl}/terms`,
+            lastModified: pageDate('/terms'),
             changeFrequency: 'yearly' as const,
             priority: 0.2,
         },
