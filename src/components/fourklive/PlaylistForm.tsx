@@ -27,7 +27,10 @@ export default function PlaylistForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [mode, setMode] = useState<'xtream' | 'm3u'>(initial?.type ?? 'xtream');
   const [host, setHost] = useState(initial?.host ?? '');
-  const [port, setPort] = useState(initial?.port ? String(initial.port) : '');
+  // Most Xtream servers listen on 80. An empty field let customers type anything (a "2" left a TV unable to connect).
+  const [port, setPort] = useState(initial?.port ? String(initial.port) : '80');
+  // The port/HTTPS combination last warned about: submitting it unchanged a second time keeps it.
+  const [warnedFor, setWarnedFor] = useState<string | null>(null);
   const [username, setUsername] = useState(initial?.username ?? '');
   const [password, setPassword] = useState('');
   const [useHttps, setUseHttps] = useState(initial?.useHttps ?? false);
@@ -39,10 +42,22 @@ export default function PlaylistForm({
   function build(): PlaylistInput | string {
     const n = name.trim() || f.namePlaceholder;
     if (mode === 'xtream') {
-      const h = host.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-      const p = Number.parseInt(port.trim(), 10);
-      if (!h || /[\s/]/.test(h)) return f.errHost;
+      // Customers often paste the whole server address ("http://host:8080/…"): keep the host,
+      // and when it carries a port, that port wins over the Port field.
+      const raw = host.trim().replace(/^https?:\/\//i, '').replace(/[/?#].*$/, '');
+      const hostPort = raw.match(/^(.+):(\d{1,5})$/);
+      const h = hostPort ? hostPort[1] : raw;
+      const p = Number.parseInt(hostPort ? hostPort[2] : port.trim(), 10);
+      if (!h || /[\s/:]/.test(h)) return f.errHost;
       if (!Number.isInteger(p) || p < 1 || p > 65535) return f.errPort;
+      // Likely mistakes seen on real TVs: a port below 80 (a typo like "2" or "1"), or HTTPS on
+      // port 80, the plain-HTTP port. Warn once; a second submit with the same values keeps them.
+      const warning = p < 80 ? f.warnPort(p, submitLabel) : useHttps && p === 80 ? f.warnHttps80(submitLabel) : '';
+      const combo = `${useHttps ? 'https' : 'http'}:${p}`;
+      if (warning && warnedFor !== combo) {
+        setWarnedFor(combo);
+        return warning;
+      }
       if (!username.trim()) return f.errUsername;
       // Editing an Xtream playlist: an empty password keeps the saved one.
       if (!password && !(editing && initial?.type === 'xtream')) return f.errPassword;
