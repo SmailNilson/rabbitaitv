@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     // "4K Live" and "APK" are how people search for the app.
     title: { absolute: "4Klive: 4K Live IPTV Player APK for Fire TV & Android TV" },
     description:
-        "4Klive is the RabbitAI TV app for the living room: a native 4K IPTV player for Fire TV, Android TV and Google TV (Samsung & LG coming soon). Live TV, movies & series, EPG, catch-up. 7-day free trial.",
+        "4Klive, the RabbitAI TV app: a native 4K IPTV player for Fire TV, Android TV and Google TV. Live TV, movies & series, EPG and catch-up. 7-day free trial.",
     keywords: [
         "4Klive",
         "IPTV player",

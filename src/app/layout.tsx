@@ -27,10 +27,10 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name} - Best 4K IPTV Service | 20K+ Channels | Premium Streaming`,
+    default: `${siteConfig.name} - Best 4K IPTV Service | 20K+ Live Channels`,
     template: `%s | ${siteConfig.name}`,
   },
-  description: "RabbitAI TV - #1 Premium IPTV Service. Stream 20,000+ Live TV Channels, 120,000+ Movies & Series in 4K/HD. NFL, NBA, Premier League, Netflix, Disney+. 24/7 Support. From $8.99/month.",
+  description: "RabbitAI TV: premium 4K IPTV with 20,000+ live channels and 120,000+ movies & series. NFL, NBA, Premier League, Netflix, Disney+. 24/7 support. From $8.99/mo.",
   keywords: [
     "IPTV",
     "IPTV service",
