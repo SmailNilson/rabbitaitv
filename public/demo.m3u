@@ -1,0 +1,9 @@
+#EXTM3U
+# 4Klive demo playlist: free films to test the player. It has no TV channels.
+# Films by the Blender Foundation (blender.org), Creative Commons Attribution 3.0.
+#EXTINF:734 tvg-logo="https://archive.org/services/img/Tears-of-Steel" group-title="4Klive demo films",Tears of Steel
+https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov
+#EXTINF:596 tvg-logo="https://archive.org/services/img/BigBuckBunny_124" group-title="4Klive demo films",Big Buck Bunny
+https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4
+#EXTINF:654 tvg-logo="https://archive.org/services/img/ElephantsDream" group-title="4Klive demo films",Elephants Dream
+https://archive.org/download/ElephantsDream/ed_1024.mp4
