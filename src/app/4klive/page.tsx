@@ -23,6 +23,7 @@ export const metadata: Metadata = {
         description:
             "Native 4K player for Fire TV and Android TV. Live TV, movies & series, EPG and catch-up. Start a 7-day free trial.",
         type: "website",
+        images: [{ url: "/images/4klive/home.jpg", width: 1920, height: 1080, alt: "4Klive home screen on a TV" }],
     },
     alternates: {
         canonical: "/4klive",
@@ -38,6 +39,9 @@ const jsonLd = {
     operatingSystem: "Android TV, Amazon Fire TV, Google TV",
     description:
         "Native 4K IPTV player for the living room — Live TV with EPG and catch-up, movies & series with Continue Watching, hardware-decode-first playback and fast channel zapping.",
+    screenshot: ["home", "live-tv", "movies", "series", "tv-guide", "favorites", "search"].map(
+        (name) => `https://www.rabbitaitv.com/images/4klive/${name}.jpg`,
+    ),
     offers: {
         "@type": "Offer",
         price: "24.99",

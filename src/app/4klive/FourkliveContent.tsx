@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { siteConfig } from '@/config/site';
+import AppScreens, { HOME_SCREEN, TvFrame } from './AppScreens';
 
 /* ──────────────────────────────────────────────────────────────────────────
    4Klive — product / landing page for the native TV player app.
@@ -203,34 +204,14 @@ export default function FourkliveContent() {
             </div>
           </div>
 
-          {/* CSS mock of the 10-foot UI — no copyrighted artwork, pure CSS. */}
-          <div className="device" aria-hidden="true">
-            <div className="screen">
-              <div className="ui-top">
-                <span className="ui-wordmark"><span className="wm-4k">4K</span>live</span>
-                <span className="ui-live"><span className="dot" /> LIVE</span>
-              </div>
-              <div className="ui-body">
-                <div className="ui-rail">
-                  <span className="ui-ico is-on" /><span className="ui-ico" /><span className="ui-ico" /><span className="ui-ico" />
-                </div>
-                <div className="ui-main">
-                  <div className="ui-hero">
-                    <div className="ui-hero-tag">Live now · Sports</div>
-                    <div className="ui-hero-title">Champions League — Final</div>
-                    <div className="ui-play"><svg width="18" height="18" viewBox="0 0 24 24" fill="#0A0A0B"><path d="M8 5v14l11-7z" /></svg></div>
-                  </div>
-                  <div className="ui-rowlabel">Continue watching</div>
-                  <div className="ui-posters">
-                    <span className="poster p1" /><span className="poster p2" /><span className="poster p3" /><span className="poster p4" /><span className="poster p5" />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="device-foot" />
+          <div className="device">
+            <TvFrame {...HOME_SCREEN} sizes="(max-width: 960px) 94vw, 640px" priority />
           </div>
         </div>
       </section>
+
+      {/* ── SCREENSHOTS ────────────────────────────────────── */}
+      <AppScreens />
 
       {/* ── PLATFORMS ──────────────────────────────────────── */}
       <section className="section platforms">
@@ -467,7 +448,7 @@ export default function FourkliveContent() {
             var(--background);
           overflow: hidden;
         }
-        .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 3rem; align-items: center; }
+        .hero-grid { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 3rem; align-items: center; }
         .hero-copy h1 {
           font-size: clamp(2.1rem, 5vw, 3.3rem); font-weight: 800; color: #fff; margin: 1rem 0 0; line-height: 1.08;
         }
@@ -476,50 +457,7 @@ export default function FourkliveContent() {
         .hero-actions { display: flex; gap: 0.85rem; margin-top: 1.8rem; flex-wrap: wrap; }
         .hero-meta { display: flex; gap: 0.5rem; margin-top: 1.5rem; flex-wrap: wrap; }
 
-        /* DEVICE MOCK */
         .device { width: 100%; }
-        .screen {
-          position: relative; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden;
-          background: linear-gradient(160deg, #161620, #0d0d12);
-          border: 1px solid var(--border-strong);
-          box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
-          padding: 0.9rem;
-        }
-        .device-foot {
-          width: 30%; height: 10px; margin: 0 auto; border-radius: 0 0 8px 8px;
-          background: linear-gradient(180deg, #26262e, #15151a);
-        }
-        .ui-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.7rem; }
-        .ui-wordmark { font-family: var(--font-heading); font-weight: 800; font-size: 0.95rem; color: #fff; }
-        .ui-live {
-          display: inline-flex; align-items: center; gap: 5px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.04em;
-          color: #fff; background: rgba(242, 7, 50, 0.9); padding: 3px 8px; border-radius: 6px;
-        }
-        .ui-live .dot { width: 5px; height: 5px; border-radius: 50%; background: #fff; }
-        .ui-body { display: grid; grid-template-columns: 34px 1fr; gap: 0.7rem; height: calc(100% - 2rem); }
-        .ui-rail { display: flex; flex-direction: column; gap: 0.6rem; padding-top: 0.3rem; }
-        .ui-ico { width: 26px; height: 26px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); }
-        .ui-ico.is-on { background: var(--primary); }
-        .ui-main { min-width: 0; }
-        .ui-hero {
-          position: relative; height: 56%; border-radius: 12px; padding: 0.8rem; overflow: hidden;
-          background: linear-gradient(135deg, #2a1030 0%, #101a30 60%, #0c2230 100%);
-          display: flex; flex-direction: column; justify-content: flex-end;
-        }
-        .ui-hero-tag { font-size: 0.58rem; color: var(--gold); font-weight: 700; letter-spacing: 0.03em; }
-        .ui-hero-title { font-size: 0.92rem; font-weight: 700; color: #fff; margin-top: 2px; }
-        .ui-play {
-          position: absolute; top: 0.8rem; right: 0.8rem; width: 30px; height: 30px; border-radius: 50%;
-          background: #fff; display: flex; align-items: center; justify-content: center;
-        }
-        .ui-rowlabel { font-size: 0.62rem; color: var(--text-muted); margin: 0.6rem 0 0.4rem; font-weight: 600; }
-        .ui-posters { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
-        .poster { aspect-ratio: 2 / 3; border-radius: 7px; }
-        .p1 { background: linear-gradient(160deg, #3b2a55, #1b1430); }
-        .p2 { background: linear-gradient(160deg, #123a44, #0c2030); }
-        .p3 { background: linear-gradient(160deg, #4a2330, #241019); }
-        .p4 { background: linear-gradient(160deg, #2d3a18, #16210d); }
-        .p5 { background: linear-gradient(160deg, #15314f, #0a1a2c); }
 
         /* PLATFORMS */
         .plat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
@@ -667,7 +605,7 @@ export default function FourkliveContent() {
         /* RESPONSIVE */
         @media (max-width: 960px) {
           .hero-grid { grid-template-columns: 1fr; gap: 2.2rem; }
-          .device { max-width: 520px; margin: 0 auto; }
+          .device { max-width: 720px; margin: 0 auto; }
           .feat-grid { grid-template-columns: repeat(2, 1fr); }
         }
         @media (max-width: 760px) {
